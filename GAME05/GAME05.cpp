@@ -1,257 +1,396 @@
 ﻿#include "../../libOne/inc/libOne.h"
 #include "../MAIN/MAIN.h"
 #include "GAME05.h"
-#include"GAME_STRUCT.h"
-#include"Player.h"
-#include"MAP.h"
-#include"STAGE2_MAP.h"
-#include"TITLE.h"
-#include"SELECT.h"
-/*
-namespace GAME05{
-	struct PLAYER
-	...
+#include<time.h>
 
-	新しくファイルを作る場合はこのように.
-*/
+#include "GAME_GRAPHIC.h"
+#include "PLAYER_and_NPC.h"
+#include "GAME_SCENE.h"
 namespace GAME05
 {
-
 	int GAME::create()
 	{
+		game_scene = new GAME_SCENE;
 		player = new PLAYER;
 		map = new MAP;
-		map2 = new MAP2;
-		title = new TITLE;
-		game_struct = new GAME_STRUCT;
+		for (int i = 0; i < 50; i++) {
+			enemy[i] = new ENEMY;
+		}
 		select = new SELECT;
-		int player_load_Image = loadImage("..\\MAIN\\assets\\game05\\player11.png");
-		int title_load_Image = loadImage("..\\MAIN\\assets\\game05\\block_graw.png");
-		int stage_load_Image = loadImage("..\\MAIN\\assets\\game05\\block_graw.png");
-		int stage2_load_Image = loadImage("..\\MAIN\\assets\\game05\\block_graw.png");
-		int stage_goal_Image = loadImage("..\\MAIN\\assets\\game05\\goal.png");
-		int stage2_goal_Image = loadImage("..\\MAIN\\assets\\game05\\goal.png");
-		player->setImage(player_load_Image);
-		title->setImage(title_load_Image);
-		map->setImage(stage_load_Image, stage_goal_Image);
-		map2->setImage(stage2_load_Image, stage2_goal_Image);
-
-		player->Player_INIT();
-		title->for_TITLE_LOAD();
-		title->FILE_OPEN_etc_MEMORY_ALLOCATION(&fp);
-		title->for_TITLE_INIT();
-		map->for_MAP_LOAD();
-		map->FILE_OPEN_etc_MEMORY_ALLOCATION(&fp);
-		map->for_MAP_INIT();
-		map2->for_MAP2_LOAD();
-		map2->MAP2FILE_OPEN_etc_MEMORY_ALLOCATION(&fp);
-		map2->for_MAP2_INIT();
-		select->INIT_for_SELECT();
+		boss = new BOSS;
 		return 0;
 	}
 
 	void GAME::destroy()
 	{
-		title->TITLE_Free();
-		map->MAP_Free();
-		map2->MAP2_Free();
+		delete game_scene;
 		delete player;
 		delete map;
-		delete map2;
-		delete title;
-		delete game_struct;
+		for (int i = 0; i < 50; i++) {
+			delete enemy[i];
+		}
 		delete select;
+		delete boss;
 	}
+
 	void GAME::proc()
 	{
-		if (game_struct->game_state == game_struct->MAEGAKI) {
+		if (game_scene->game_state == game_scene->INIT) {
+			srand((unsigned int)time(0));
+			player->Player_INIT();
+			player->player_status->STATUS_INIT();
+			player->attack->ATTACK_INIT();
+			for (int i = 0; i < 32; i++) {
+				player->bullet[i]->BULLET_INIT(player);
+			}
+			for (int i = 0; i < 50; i++) {
+				enemy[i]->ENEMY_INIT(enemy[i]);
+			}
+			boss->BOSS_INIT(boss);
+			game_scene->game_state = game_scene->TITLE;
+		}
+		if (game_scene->game_state == game_scene->TITLE) {
+			clear(0);
+			//BOTTOM, TOP, BCENTER, MBCENTER
 			fill(255);
+			textSize(200);
+			textMode(TOP);
+			text("BRINGITON", (Yoko / 2) - 425, 100);
+			textSize(100);
+			text("Press_SPACE : START_GAME", (Yoko / 2) - 600, 800);
+			text("Press_O : OPTION", (Yoko / 2) - 400, 900);
+			//textMode(TOP);
 			textSize(50);
-			text("楽曲の音量が大きいです！",200,200);
-			text("推奨：2～6", 200, 300);
-			text("移動方法", 200, 500);
-			text("Q&U : →↑", 200, 600);
-			text("W&I :→", 200, 700);
-			text("E&O : →↓", 200, 800);
-			text("A&J :↑", 800, 600);
-			text("S&K :←", 800, 700);
-			text("D&L : ↓", 800, 800);
-			text("Press F", 1000, 1000);
-			text("→ TITLE", 1000, 1050);
-			if (isTrigger(KEY_F)) {
-				game_struct->game_state = game_struct->TITLE;
-			}
+			fill(255, 255, 0);
+			text("GAME05", 0, 100);
+			fill(255);
 			text("ENTERキーでメニューに戻る", 0, 1080);
 			if (isTrigger(KEY_ENTER)) {
 				main()->backToMenu();
 			}
-		}
-		if (game_struct->game_state == game_struct->TITLE) {
-			clear();
-			title->WORLD_SCROLL();
-			title->MAP_DRAW();
-			title->TITLE_text();
 			if (isTrigger(KEY_SPACE)) {
-				game_struct->game_state = game_struct->SELECT;
-				player->Player_position_reset();
+				game_scene->game_state = game_scene->SELECT;
 			}
-			text("ENTERキーでメニューに戻る", 0, 1080);
+			if (isTrigger(KEY_O)) {
+				game_scene->game_state = game_scene->OPTION;
+			}
+		}
+		if (game_scene->game_state == game_scene->OPTION) {
+			clear(0);
+			textSize(100);
+			textMode(TOP);
+			text("OPTION", 0, 0);
+			text("E : EXIT", 0, Tate - 100);
+			if (isTrigger(KEY_E)) {
+				game_scene->game_state = game_scene->TITLE;
+			}
+			textMode(TOP);
+		}
+		if (game_scene->game_state == game_scene->SELECT) {
+			clear(0);
+			//セレクトキャラクター.
+			select->SELECT_SELECT_CHARA();
+			if (isTrigger(MOUSE_LBUTTON)) {
+				select->GET_SELECT_NUM(select->SELECT_SELECT_CHARA());
+			}
+			select->SELECT_WEAPON(select->OUT_SELECT_NUM());
+			textSize(500);
+			text(select->SELECT_SELECT_CHARA(), Yoko / 2, 500);
+			select->SELECT_DRAW(select->SELECT_SELECT_CHARA());
+			if (select->Go_to_PLAY() == true) {
+				if (select->OUT_SELECT_NUM() == 1) {
+					player->attack->Flag_INIT();
+					player->attack->Melee_Flag = true;
+				}
+				else if (select->OUT_SELECT_NUM() == 2) {
+					player->attack->Flag_INIT();
+					player->attack->Mouse_Flag = true;
+				}
+				else if (select->OUT_SELECT_NUM() == 3) {
+					player->attack->Flag_INIT();
+					player->attack->Range_Flag = true;
+				}
+				else if (select->OUT_SELECT_NUM() == 4) {
+					player->attack->Flag_INIT();
+					player->attack->Long_Range_Flag = true;
+				}
+				else if (select->OUT_SELECT_NUM() == 5) {
+					player->attack->Flag_INIT();
+					player->attack->Laser_Flag = true;
+				}
+				else if (select->OUT_SELECT_NUM() == 6) {
+					player->attack->Flag_INIT();
+					player->attack->Bounce_Flag = true;
+				}
+				else if (select->OUT_SELECT_NUM() == 7) {
+					player->attack->Flag_INIT();
+					player->attack->Boom_Flag = true;
+				}
+				else if (select->OUT_SELECT_NUM() == 8) {
+					player->attack->Flag_INIT();
+					player->attack->Random_Flag = true;
+				}
+				else if (select->OUT_SELECT_NUM() == 9) {
+					player->attack->Flag_INIT();
+					player->attack->Orbit_Flag = true;
+					//int num = 2;
+					for (int i = 0; i < player->ORBIT_NUM_return(); i++) {
+						/*
+						float start_angle = (360.0f / 12) * i;
+						player->bullet[i]->ORBIT_START(i, 90, 2.0f);
+						player->bullet[i]->Angle = start_angle;
+						*/
+						player->bullet[i]->ORBIT_START(i, player->ORBIT_NUM_return(), 100.0f, 0.0005f); // 半径100で回転
+					}
+				}
+				else if (select->OUT_SELECT_NUM() == 10) {
+					player->attack->Flag_INIT();
+					player->attack->MINE_Flag = true;
+				}
+				else if (select->OUT_SELECT_NUM() == 11) {
+					player->attack->Flag_INIT();
+				}
+				else if (select->OUT_SELECT_NUM() == 12) {
+					player->attack->Flag_INIT();
+				}
+				else if (select->OUT_SELECT_NUM() == 13) {
+					player->attack->Flag_INIT();
+				}
+				else if (select->OUT_SELECT_NUM() == 14) {
+					player->attack->Flag_INIT();
+				}
+				else if (select->OUT_SELECT_NUM() == 15) {
+					player->attack->Flag_INIT();
+				}
+				else if (select->OUT_SELECT_NUM() == 16) {
+					player->attack->Flag_INIT();
+
+				}
+				game_scene->game_state = game_scene->PLAY;
+				boss->BOSS_Spawn_Flag = true;
+			}
+
+		}
+		if (game_scene->game_state == game_scene->PLAY) {
+			clear(0);
+			player->Player_Angle_Change();
+			player->Player_MOVE();
+			if (player->attack->Long_Range_Flag == true) {
+				if (isTrigger(MOUSE_LBUTTON)) {
+					player->BULLET_To_Mouse();
+				}
+			}
+			if (player->attack->Laser_Flag == true) {
+				if (isTrigger(MOUSE_RBUTTON)) {
+					player->LASER_To_Mouse();
+				}
+			}
+			if (player->attack->Bounce_Flag == true) {
+				if (isTrigger(KEY_Q)) {
+					player->BULLET_To_Mouse();
+				}
+			}
+			if (player->attack->Random_Flag == true) {
+				if (isTrigger(KEY_E)) {
+					player->BULLET_To_Mouse();
+				}
+			}
+			if (player->attack->MINE_Flag == true) {
+				//for (int i = 0; i < 10; i++) {
+				if (isTrigger(KEY_C)) {
+					player->bullet[0]->MINE_USE(player->bullet);
+				}
+				//}
+			}
+			map->MOVE_CAMERA(player);
+			//map->DRAW_BUG();
+			for (int i = 0; i < 50; i++) {
+				enemy[i]->Despone(enemy[i],false);
+				enemy[i]->Spawn_Enemy(enemy[i]);
+				enemy[i]->Go_Player(enemy[i]);
+				/*
+				if (player_status->Exp_System(enemy[i]) == true) {
+					//attack->LEVEL_UP();
+				}
+				*/
+			}
+			boss->Spawn_BOSS(boss);
+			boss->Go_Player_BOSS(boss);
+			for (int i = 0; i < 50; i++) {
+				if (player->attack->Melee_Flag == true) {
+					player->attack->Melee_Attack(enemy[i]);
+				}
+				if (player->attack->Range_Flag == true) {
+					player->attack->Range_Attack(enemy[i]);
+				}
+				if (player->attack->Mouse_Flag == true) {
+					player->attack->Mouse_Attack(enemy[i]);
+				}
+				if (player->attack->Boom_Flag == true) {
+					player->attack->Boom_Attack(enemy[i]);
+				}
+			}
+			if (boss->BOSS_Spawn_Flag == false) {
+				if (player->attack->Melee_Flag == true) {
+					player->attack->Melee_Attack_BOSS(boss);
+				}
+				if (player->attack->Range_Flag == true) {
+					player->attack->Range_Attack_BOSS(boss);
+				}
+				if (player->attack->Mouse_Flag == true) {
+					player->attack->Mouse_Attack_BOSS(boss);
+				}
+				if (player->attack->Boom_Flag == true) {
+					player->attack->Boom_Attack_BOSS(boss);
+				}
+				//player->attack->Boom_HP_Flag_False();
+			}
+			player->attack->Boom_HP_Flag_False();
+
+			if (player->attack->Long_Range_Flag == true) {
+				for (int i = 0; i < 32; i++) {
+					for (int j = 0; j < 50; j++) {
+						player->bullet[i]->BULLET_MOVE_and_DRAW(enemy[j]);
+					}
+					if (boss->BOSS_Spawn_Flag == false) {
+						player->bullet[i]->BULLET_MOVE_and_DRAW_for_BOSS(boss);
+					}
+				}
+			}
+			if (player->attack->Laser_Flag == true) {
+				for (int i = 0; i < 25; i++) {
+					for (int j = 0; j < 50; j++) {
+						player->bullet[0]->LASER_MOVE_and_DRAW(enemy[j]);
+					}
+					if (boss->BOSS_Spawn_Flag == false) {
+						player->bullet[0]->LASER_MOVE_and_DRAW_for_BOSS(boss);
+					}
+				}
+			}
+			if (player->attack->Bounce_Flag == true) {
+				for (int i = 0; i < 32; i++) {
+					for (int j = 0; j < 50; j++) {
+						player->BOUNCE_To_ENEMY(enemy[j]);
+						player->bullet[i]->BOUNCE_MOVE_and_DRAW(enemy[j]);
+					}
+					if (boss->BOSS_Spawn_Flag == false) {
+						player->bullet[i]->BOUNCE_MOVE_and_DRAW_for_BOSS(boss);
+					}
+				}
+			}
+			if (player->attack->Random_Flag == true) {
+				for (int i = 0; i < 15; i++) {
+					player->RANDOM_To_Random();
+					for (int j = 0; j < 50; j++) {
+						player->bullet[i]->RANDOM_MOVE_and_DRAW(enemy[j]);
+					}
+					if (boss->BOSS_Spawn_Flag == false) {
+						player->bullet[i]->RANDOM_MOVE_and_DRAW_for_BOSS(boss);
+					}
+				}
+			}
+			if (player->attack->Orbit_Flag == true) {//............Orbit.
+				for (int i = 0; i < player->ORBIT_NUM_return(); i++) {
+					for (int j = 0; j < 50; j++) {
+						player->bullet[i]->ORBIT_MOVE_and_DRAW(enemy[j]);
+					}
+					if (boss->BOSS_Spawn_Flag == false) {
+						player->bullet[i]->ORBIT_MOVE_and_DRAW_for_BOSS(boss);
+					}
+				}
+			}
+			if (player->attack->MINE_Flag == true) {
+				for (int i = 0; i < 10; i++) {
+					//player->bullet[i]->MINE_INIT();
+					player->bullet[i]->MINE_MOVE();
+					for (int j = 0; j < 50; j++) {
+						if (player->bullet[i]->MINE_JUDGE_and_DRAW(enemy[j])) {
+							player->bullet[i]->MINE_damege(enemy);
+						}
+					}
+					if (boss->BOSS_Spawn_Flag == false) {
+						if (player->bullet[i]->MINE_JUDGE_and_DRAW_for_BOSS(boss)) {
+							player->bullet[i]->MINE_damege_for_BOSS(boss);
+						}
+					}
+				}
+			}
+			player->Player_DRAW();
+			player->player_status->DRAW_EXP();
+			for (int i = 0; i < 50; i++) {
+				enemy[i]->DRAW_ENEMY(enemy[i]);
+				enemy[i]->DRAW_ENEMY_HP(enemy[i]);
+			}
+			boss->DRAW_BOSS(boss);
+			for (int i = 0; i < 50; i++) {
+				if (boss->BOSS_Spawn_Flag == false) {
+					if (player->player_status->Exp_System_for_BOSS(boss) == true) {
+						boss->BOSS_LEVELUP(boss);
+						/*
+						for (int i = 0; i < 50; i++) {
+						}
+						*/
+						enemy[i]->ENEMY_LEVELUP(enemy[i]);
+					}
+				}
+				if (player->player_status->Exp_System(enemy[i]) == true) {
+					player->player_status->Set_LEVELUP_Flag(true);
+					//player->player_status->LEVELUP_Flag();
+				}
+				if (player->player_status->LEVELUP_Flag() == true) {
+					player->LEVEL_UP();
+				}
+			}
+			if (player->player_status->LEVELUP_Flag() == true) {
+				player->LEVEL_UP_STATUS();
+				player->player_status->Set_LEVELUP_Flag(false);
+				//player->player_status->LEVELUP_Finish();
+			}
+			/*
+			for (int i = 0; i < 50; i++) {
+				if (boss->BOSS_Spawn_Flag == false) {
+					if (player->player_status->Exp_System_for_BOSS(boss)) {
+						boss->BOSS_LEVELUP(boss);
+						for (int j = 0; j < 50; j++) {
+							enemy[j]->ENEMY_LEVELUP(enemy[j]);
+						}
+					}
+				}
+
+				// 通常敵の経験値処理
+				if (player->player_status->Exp_System(enemy[i])) {
+					player->player_status->Set_LEVELUP_Flag(true);
+				}
+			}
+
+			// レベルアップが起きた場合のみ処理
+			if (player->player_status->LEVELUP_Flag()) {
+				player->LEVEL_UP();
+				player->player_status->Set_LEVELUP_Flag(false);
+			}
+			*/
+
+
+			player->player_status->DRAW_EXP();
+			player->DEBUG_TEXT();
+			if (map->DRAW_TEXT() == 1) {
+				game_scene->game_state = game_scene->INIT;
+				for (int i = 0; i < 50; i++) {
+					enemy[i]->Despone(enemy[i], true);
+					enemy[i]->Spawn_Enemy(enemy[i]);
+				}
+			}
+			else if (map->DRAW_TEXT() == 2) {
+				game_scene->game_state = game_scene->OPTION;
+			}
+			fill(255);
+			//text("ENTERキーでメニューに戻る", 0, 1080);
 			if (isTrigger(KEY_ENTER)) {
 				main()->backToMenu();
 			}
-		}
-		if (game_struct->game_state == game_struct->SELECT) {
-			player->Player_SELECT_MOVE();
-			select->MOVE_AREA(player);
-			clear();
-			select->DRAW_for_SELECT(player);
-			select->select_text();
-			player->Player_DRAW();
-			game_struct->Music_Change();
-			if (game_struct->music_onoff == 1) {
-				select->DRAW_MIC();
-			}
-			if (isTrigger(KEY_F)) {
-				game_struct->game_state = game_struct->PLAY;
-				player->Player_position_reset();
-			}
-		}
-		if (game_struct->game_state == game_struct->PLAY) {
-			if (select->STAGE_SELECT() == 1) {
-				if (game_struct->play_start == 0) {
-					clear();
-					map->MAP_DRAW();
-					player->Player_DRAW();
-					fill(255);
-					textSize(100);
-					text("Game Start", 0, 850);
-					text("Press W", 0, 950);
-					if (isTrigger(KEY_W)) {
-						game_struct->play_start = 1;
-						if (game_struct->music_onoff == 0) {
-							playSound(loadSound("..\\main\\assets\\game05\\Artcore_first_5.wav"));
-						}
-					}
-				}
-				if (game_struct->play_start == 1) {
-					map->WORLD_SCROLL();
-					player->Player_MOVE();
-					map->PLAYER_MAP_COLLISION(player, game_struct);
-					clear();
-					map->MAP_DRAW();
-					player->Player_DRAW();
-				}
-			}
-			else if (select->STAGE_SELECT() == 2) {
-				if (game_struct->play_start == 0) {
-					clear();
-					map2->MAP2_DRAW();
-					player->Player_DRAW();
-					fill(255);
-					textSize(100);
-					text("Game Start", 0, 850);
-					text("Press W", 0, 950);
-					if (isTrigger(KEY_W)) {
-						game_struct->play_start = 1;
-						if (game_struct->music_onoff == 0) {
-							playSound(loadSound("..\\main\\assets\\game05\\hardcore_1.wav"));
-						}
-					}
-				}
-				if (game_struct->play_start == 1) {
-					map2->MAP2WORLD_SCROLL();
-					player->Player_MOVE();
-					player->Player_MOVE();
-					map2->PLAYER_MAP2_COLLISION(player, game_struct);
-					clear();
-					map2->MAP2_DRAW();
-					player->Player_DRAW();
-				}
-
-			}
-			else {
-				game_struct->game_state = game_struct->SELECT;
-			}
-		}
-		if (game_struct->game_state == game_struct->OVER) {
-			stopSound(loadSound("..\\main\\assets\\game05\\Artcore_first_5.wav"));
-			stopSound(loadSound("..\\main\\assets\\game05\\hardcore_1.wav"));
-			if (select->STAGE_SELECT() == 1) {
-				clear();
-				map->MAP_DRAW();
-				fill(255);
-				text("Game Over", 0, 700);
-				text("Press SPACE", 0, 800);
-				text("RE:Start", 0, 900);
-				text("Press F", width/2, 800);
-				text("SELECT", width / 2, 900);
-				if (isTrigger(KEY_SPACE)) {
-					game_struct->game_state = game_struct->PLAY;
-					game_struct->play_start = 0;
-					map->RESTART_MAP();
-					player->Player_position_reset();
-				}
-				if (isTrigger(KEY_F)) {
-					game_struct->game_state = game_struct->SELECT;
-					game_struct->play_start = 0;
-					map->RESTART_MAP();
-					player->Player_position_reset();
-				}
-			}
-			if (select->STAGE_SELECT() == 2) {
-				clear();
-				map2->MAP2_DRAW();
-				fill(255);
-				text("Game Over", 0, 700);
-				text("Press SPACE", 0, 800);
-				text("RE:Start", 0, 900);
-				text("Press F", width / 2, 800);
-				text("SELECT", width / 2, 900);
-				if (isTrigger(KEY_SPACE)) {
-					game_struct->game_state = game_struct->PLAY;
-					game_struct->play_start = 0;
-					map2->RESTART_MAP2();
-					player->Player_position_reset();
-				}
-				if (isTrigger(KEY_F)) {
-					game_struct->game_state = game_struct->SELECT;
-					game_struct->play_start = 0;
-					map2->RESTART_MAP2();
-					player->Player_position_reset(); 
-				}
-			}
-		}
-		if (game_struct->game_state == game_struct->CLEAR) {
-			stopSound(loadSound("..\\main\\assets\\game05\\Artcore_first_5.wav"));
-			stopSound(loadSound("..\\main\\assets\\game05\\hardcore_1.wav"));
-			if (select->STAGE_SELECT() == 1) {
-				clear();
-				map->MAP_DRAW();
-				fill(255);
-				text("YOU SUCCESS!", 0, 700);
-				text("Press SPACE", 0, 800);
-				if (isTrigger(KEY_SPACE)) {
-					game_struct->game_state = game_struct->SELECT;
-					game_struct->play_start = 0;
-					map->RESTART_MAP();
-					player->Player_position_reset();
-				}
-			}
-			if (select->STAGE_SELECT() == 2) {
-				clear();
-				map2->MAP2_DRAW();
-				fill(255);
-				text("YOU SUCCESS!", 0, 700);
-				text("Press SPACE", 0, 800);
-				if (isTrigger(KEY_SPACE)) {
-					game_struct->game_state = game_struct->SELECT;
-					game_struct->play_start = 0;
-					map2->RESTART_MAP2();
-					player->Player_position_reset();
-				}
-			}
 
 		}
+
 	}
 }
-
+//ボスを倒したら敵強くなる.

@@ -134,21 +134,18 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="GAME05.cpp" />
-    <ClCompile Include="GAME_STRUCT.cpp" />
-    <ClCompile Include="MAP.cpp" />
-    <ClCompile Include="PLAYER.cpp" />
-    <ClCompile Include="SELECT.cpp" />
-    <ClCompile Include="STAGE2_MAP.cpp" />
-    <ClCompile Include="TITLE.cpp" />
+    <ClCompile Include="GAME_SCENE.cpp" />
+    <ClCompile Include="GAME_GRAPHIC.cpp" />
+    <ClCompile Include="PLAYER_and_NPC(BOSS)2.cpp" />
+    <ClCompile Include="PLAYER_and_NPC.cpp" />
+    <ClCompile Include="TITLE_SELECT.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GAME05.h" />
-    <ClInclude Include="GAME_STRUCT.h" />
-    <ClInclude Include="MAP.h" />
-    <ClInclude Include="PLAYER.h" />
-    <ClInclude Include="SELECT.h" />
-    <ClInclude Include="STAGE2_MAP.h" />
-    <ClInclude Include="TITLE.h" />
+    <ClInclude Include="GAME_SCENE.h" />
+    <ClInclude Include="GAME_GRAPHIC.h" />
+    <ClInclude Include="PLAYER_and_NPC.h" />
+    <ClInclude Include="TITLE_SELECT.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\MAIN\assets\game05\title.txt" />

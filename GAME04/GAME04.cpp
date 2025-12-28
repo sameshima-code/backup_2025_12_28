@@ -73,10 +73,10 @@ namespace GAME04
 			for (int i = 0; i < MAX_BULLET; i++) {
 				if (ebullets[i].hp == 0) {
 					// vx は -30 〜 30 の間のランダムな値
-					float vx = (rand() % 61) - 30;  // 0〜60 の整数を生成してから -30で範囲をずらす
+					float vx = (rand() % 21) - 10;  // 0〜60 の整数を生成してから -30で範囲をずらす
 
 					// vy は 5 〜 15 の間のランダムな値
-					float vy = (rand() % 7) + 3;   // 0〜10 の整数を生成してから +5で範囲をずらす
+					float vy = (rand() % 10) + 3;   // 0〜10 の整数を生成してから +5で範囲をずらす
 
 					ebullets[i].shoot(enemy->px, enemy->py + enemy->ofsY, vx, vy);
 					bulletsFired++;
